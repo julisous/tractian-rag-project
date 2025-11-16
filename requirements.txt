@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+langchain
+langchain-community
+sentence-transformers
+chromadb
+docling
+ibm-watson-machine-learning
+python-multipart
