@@ -3,7 +3,7 @@ from pathlib import Path
 
 
 class Settings:
-    """Centralized configuration loaded from environment variables."""
+    """Env configs for RAG application"""
 
     def __init__(self) -> None:
         data_dir = Path(os.getenv("DATA_DIRECTORY", "data"))

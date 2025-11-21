@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TractianIA</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      }
+      body {
+        margin: 0;
+        background: #0f172a;
+        color: #f8fafc;
+        display: flex;
+        min-height: 100vh;
+        justify-content: center;
+        padding: 24px;
+      }
+      .app {
+        width: min(960px, 100%);
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      header {
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: #38bdf8;
+        text-align: center;
+      }
+      .card {
+        background: rgba(15, 23, 42, 0.7);
+        border: 1px solid rgba(56, 189, 248, 0.2);
+        border-radius: 16px;
+        padding: 16px;
+      }
+      #chat-window {
+        flex: 1;
+        min-height: 420px;
+        max-height: 60vh;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .bubble {
+        padding: 12px 16px;
+        border-radius: 16px;
+        line-height: 1.4;
+        white-space: pre-wrap;
+      }
+      .bubble.user {
+        align-self: flex-end;
+        background: #38bdf8;
+        color: #0f172a;
+      }
+      .bubble.assistant {
+        align-self: flex-start;
+        background: rgba(56, 189, 248, 0.1);
+        border: 1px solid rgba(56, 189, 248, 0.4);
+      }
+      form {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      input[type="file"] {
+        flex: 1;
+      }
+      button {
+        background: #38bdf8;
+        color: #0f172a;
+        border: none;
+        padding: 0 18px;
+        border-radius: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        height: 42px;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+      .composer {
+        display: flex;
+        gap: 12px;
+        align-items: flex-end;
+      }
+      textarea {
+        flex: 1;
+        min-height: 64px;
+        border-radius: 12px;
+        border: 1px solid rgba(56, 189, 248, 0.4);
+        padding: 12px;
+        background: rgba(15, 23, 42, 0.6);
+        color: #f8fafc;
+        resize: vertical;
+      }
+      .status {
+        font-size: 0.85rem;
+        color: #cbd5f5;
+        margin: 6px 0 0;
+      }
+      .references {
+        font-size: 0.85rem;
+        opacity: 0.8;
+        margin-top: 4px;
+      }
+      .references strong {
+        display: block;
+        margin-bottom: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header>TractianIA</header>
+
+      <section class="card">
+        <form id="upload-form">
+          <label for="file-input">Selecione um ou mais PDFs:</label>
+          <input id="file-input" type="file" name="files" accept="application/pdf" multiple />
+          <button type="submit">Indexar documentos</button>
+        </form>
+        <p id="upload-status" class="status"></p>
+      </section>
+
+      <section id="chat-window" class="card"></section>
+
+      <section class="card">
+        <form id="question-form" class="composer">
+          <textarea
+            id="question-input"
+            placeholder="Envie uma pergunta para a TractianIA..."
+            required
+          ></textarea>
+          <button id="send-button" type="submit">Perguntar</button>
+        </form>
+      </section>
+    </div>
+
+    <script>
+      const chatWindow = document.getElementById("chat-window");
+      const uploadForm = document.getElementById("upload-form");
+      const questionForm = document.getElementById("question-form");
+      const questionInput = document.getElementById("question-input");
+      const sendButton = document.getElementById("send-button");
+      const uploadStatus = document.getElementById("upload-status");
+
+      function appendMessage(role, text) {
+        const bubble = document.createElement("div");
+        bubble.className = `bubble ${role}`;
+        bubble.textContent = text;
+        chatWindow.appendChild(bubble);
+        chatWindow.scrollTop = chatWindow.scrollHeight;
+        return bubble;
+      }
+
+      function appendReferences(refs) {
+        if (!refs?.length) {
+          return;
+        }
+        const refBlock = document.createElement("div");
+        refBlock.className = "references";
+        refBlock.innerHTML =
+          "<strong>Referências usadas:</strong>" +
+          refs.map((ref) => `<div>${ref}</div>`).join("");
+        chatWindow.appendChild(refBlock);
+        chatWindow.scrollTop = chatWindow.scrollHeight;
+      }
+
+      uploadForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const files = document.getElementById("file-input").files;
+        if (!files.length) {
+          uploadStatus.textContent = "Selecione pelo menos um PDF.";
+          return;
+        }
+        uploadStatus.textContent = "Processando documentos...";
+        const formData = new FormData();
+        for (const file of files) {
+          formData.append("files", file);
+        }
+        try {
+          const response = await fetch("/documents", {
+            method: "POST",
+            body: formData,
+          });
+          if (!response.ok) {
+            const error = await response.json();
+            throw new Error(error.detail || "Falha no upload");
+          }
+          const data = await response.json();
+          uploadStatus.textContent = `${data.documents_indexed} documento(s) indexado(s), ${data.total_chunks} chunks.`;
+        } catch (err) {
+          uploadStatus.textContent = `${err.message}`;
+        }
+      });
+
+      questionForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const question = questionInput.value.trim();
+        if (!question) return;
+
+        appendMessage("user", question);
+        questionInput.value = "";
+        sendButton.disabled = true;
+
+        const assistantBubble = appendMessage("assistant", "");
+        try {
+          const response = await fetch("/question/stream", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ question }),
+          });
+          if (!response.ok || !response.body) {
+            throw new Error("Erro ao consultar o modelo.");
+          }
+
+          const reader = response.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = "";
+
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const parts = buffer.split("\n");
+            buffer = parts.pop() || "";
+            for (const part of parts) {
+              if (!part.trim()) continue;
+              let eventData;
+              try {
+                eventData = JSON.parse(part);
+              } catch {
+                continue;
+              }
+              if (eventData.type === "token") {
+                assistantBubble.textContent += eventData.content;
+                chatWindow.scrollTop = chatWindow.scrollHeight;
+              } else if (eventData.type === "references") {
+                appendReferences(eventData.content);
+              }
+            }
+          }
+        } catch (err) {
+          assistantBubble.textContent =
+            "Tive um problema para acessar o modelo. Tente novamente.";
+        } finally {
+          sendButton.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>

@@ -4,9 +4,9 @@ from dataclasses import dataclass
 from typing import Iterable, List
 
 from langchain_core.documents import Document
-from langchain.text_splitter import RecursiveCharacterTextSplitter
 from langchain_community.embeddings import HuggingFaceEmbeddings
 from langchain_community.vectorstores import Chroma
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 
 @dataclass
@@ -16,7 +16,7 @@ class ChunkingConfig:
 
 
 class EmbeddingService:
-    """Wrapper responsible for building HuggingFace embeddings once."""
+    """Wrapper that builds HuggingFace embeddings once"""
 
     def __init__(self, model_name: str) -> None:
         self.model_name = model_name
@@ -28,7 +28,7 @@ class EmbeddingService:
 
 
 class VectorStoreService:
-    """Persists chunks in Chroma and exposes retrieval helpers."""
+    """Persists chunks in Chroma and exposes retrieval helpers"""
 
     def __init__(
         self, persist_directory: str, embedding_service: EmbeddingService

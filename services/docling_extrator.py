@@ -10,11 +10,11 @@ logger = logging.getLogger(__name__)
 
 
 class DocumentExtractionError(RuntimeError):
-    """Raised when Docling fails to extract the text from a PDF."""
+    """Show when Docling fails to extract the text"""
 
 
 class DoclingExtractor:
-    """Light-weight wrapper around Docling's converter."""
+    """Docling's converter."""
 
     def __init__(self) -> None:
         self._converter = DocumentConverter()
@@ -23,7 +23,7 @@ class DoclingExtractor:
         """Extract markdown-like text from a PDF and normalize whitespace."""
         try:
             docling_document = self._converter.convert(str(pdf_path))
-        except Exception as exc:  # pragma: no cover - Docling handles internals
+        except Exception as exc:  
             logger.exception("Docling failed to convert %s", pdf_path)
             raise DocumentExtractionError(str(exc)) from exc
 
@@ -31,7 +31,7 @@ class DoclingExtractor:
         normalized = raw_text.strip()
         if not normalized:
             raise DocumentExtractionError(
-                f"No textual content detected inside {pdf_path.name}."
+                f"No textual content at {pdf_path.name}."
             )
         return normalized
 
@@ -51,9 +51,9 @@ class DoclingExtractor:
             value = exporter() if callable(exporter) else exporter
             if isinstance(value, str) and value.strip():
                 return value
-        raise DocumentExtractionError("Docling was unable to export textual content.")
+        raise DocumentExtractionError("Docling was unable to export the text")
 
 
 def get_docling_extractor(cache: Optional[DoclingExtractor] = None) -> DoclingExtractor:
-    """Factory with simple caching so dependency injection is easy."""
+    """Caching memory for DoclingExtractor"""
     return cache or DoclingExtractor()

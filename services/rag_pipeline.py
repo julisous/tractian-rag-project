@@ -63,11 +63,11 @@ class RAGPipeline:
                 (
                     "human",
                     (
-                        "Question: {question}\n"
-                        "Context:\n"
+                        "Pergunta: {question}\n"
+                        "Conteúdo:\n"
                         "{context}\n\n"
-                        "If the answer is not contained in the context, say that you "
-                        "don't know."
+                        "Se a resposta não estiver no conteúdo, responda "
+                        "com 'Ainda não existem documentos indexados com a resposta.'"
                     ),
                 ),
             ]
